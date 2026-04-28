@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buscador de Notícias</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #feca57);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .search-box {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #eee;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 15px;
+            max-width: 800px;
+            margin: 0 auto;
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            display: none;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ff6b6b;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px;
+            text-align: center;
+            display: none;
+        }
+
+        .news-grid {
+            padding: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+        }
+
+        .news-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            border: 1px solid #f0f0f0;
+        }
+
+        .news-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+
+        .news-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .news-content {
+            padding: 20px;
+        }
+
+        .news-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .news-description {
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .news-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9em;
+            color: #888;
+        }
+
+        .news-source {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .news-date {
+            background: #f8f9fa;
+            padding: 4px 8px;
+            border-radius: 5px;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        @media (max-width: 768px) {
+            .search-form {
+                flex-direction: column;
+            }
+            
+            .news-grid {
+                grid-template-columns: 1fr;
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📰 Buscador de Notícias</h1>
+            <p>Encontre as últimas notícias do mundo todo</p>
+        </div>
+
+        <div class="search-box">
+            <form class="search-form" id="searchForm">
+                <div class="form-group">
+                    <input type="text" id="query" placeholder="Digite sua busca... (ex: Brasil, tecnologia)" value="">
+                </div>
+                <div class="form-group">
+                    <select id="country">
+                        <option value="">Todos os países</option>
+                        <option value="br">Brasil</option>
+                        <option value="us">Estados Unidos</option>
+                        <option value="gb">Reino Unido</option>
+                        <option value="fr">França</option>
+                        <option value="de">Alemanha</option>
+                        <option value="es">Espanha</option>
+                        <option value="it">Itália</option>
+                        <option value="ar">Argentina</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <select id="category">
+                        <option value="">Todas as categorias</option>
+                        <option value="general">Geral</option>
+                        <option value="business">Negócios</option>
+                        <option value="entertainment">Entretenimento</option>
+                        <option value="health">Saúde</option>
+                        <option value="science">Ciência</option>
+                        <option value="sports">Esportes</option>
+                        <option value="technology">Tecnologia</option>
+                    </select>
+                </div>
+                <button type="submit">🔍 Buscar</button>
+            </form>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Carregando notícias...</p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="news-grid" id="newsGrid">
+            <div class="no-results">
+                <h3>📭 Nenhuma notícia encontrada</h3>
+                <p>Faça uma busca para ver as últimas notícias!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = 'YOUR_NEWSAPI_KEY'; // Substitua pela sua chave gratuita em newsapi.org
+        const BASE_URL = 'https://newsapi.org/v2';
+        const DEFAULT_QUERY = 'news';
+
+        const searchForm = document.getElementById('searchForm');
+        const loading = document.getElementById('loading');
+        const errorDiv = document.getElementById('error');
+        const newsGrid = document.getElementById('newsGrid');
+
+        // Busca ao submeter o formulário
+        searchForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const query = document.getElementById('query').value.trim() || DEFAULT_QUERY;
+            await searchNews(query);
+        });
+
+        // Busca inicial
+        document.addEventListener('DOMContentLoaded', () => {
+            searchNews(DEFAULT_QUERY);
+        });
+
+        async function searchNews(query = '') {
+            showLoading();
+            hideError();
+            clearNews();
+
+            try {
+                const params = new URLSearchParams({
+                    q: query,
+                    apiKey: API_KEY,
+                    language: 'pt',
+                    pageSize: 20,
+                    sortBy: 'publishedAt'
+                });
+
+                // Adiciona filtros se selecionados
+                const country = document.getElementById('country').value;
+                const category = document.getElementById('category').value;
+                
+                if (country) params.append('country', country);
+                if (category) params.append('category', category);
+
+                const response = await fetch(`${BASE_URL}/everything?${params}`);
+                
+                if (!response.ok) {
+                    throw new Error(`Erro HTTP: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.status === 'ok' && data.articles.length > 0) {
+                    displayNews(data.articles);
+                } else {
+                    showNoResults();
+                }
+
+            } catch (error) {
+                console.error('Erro na busca:', error);
+                showError('❌ Erro ao carregar notícias. Verifique sua conexão ou chave da API.');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function displayNews(articles) {
+            newsGrid.innerHTML = articles.map(article => createNewsCard(article)).join('');
+        }
+
+        function createNewsCard(article) {
+            const date = new Date(article.publishedAt).toLocaleDateString('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            const image = article.urlToImage 
+                ? `<img src="${article.urlToImage}" alt="${article.title}" class="news-image" loading="lazy">`
+                : '<div class="news-image" style="background: linear-gradient(45deg, #667eea, #764ba2); display: flex; align-items: center; justify-content: center; color: white; font-size: 3em;">📰</div>';
+
+            return `
+                <article class="news-card">
+                    ${image}
+                    <div class="news-content">
+                        <h3 class="news-title">${article.title}</h3>
+                        <p class="news-description">${article.description || 'Sem descrição disponível.'}</p>
+                        <div class="news-meta">
+                            <span class="news-source">${article.source.name}</span>
+                            <span class="news-date">${date}</span>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        function showLoading() {
+            loading.style.display = 'block';
+            newsGrid.style.display = 'none';
+        }
+
+        function hideLoading() {
+            loading.style.display = 'none';
+            newsGrid.style.display = 'grid';
+        }
+
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function hideError() {
+            errorDiv.style.display = 'none';
+        }
+
+        function clearNews() {
+            newsGrid.innerHTML = '';
+        }
+
+        function showNoResults() {
+            newsGrid.innerHTML = `
+                <div class="no-results">
+                    <h3>📭 Nenhuma notícia encontrada</h3>
+                    <p>Tente usar outros termos de busca ou filtros diferentes.</p>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
